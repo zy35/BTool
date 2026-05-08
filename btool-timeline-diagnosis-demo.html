@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTool - 时间线诊断</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .control-panel {
+            background-color: #ecf0f1;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .data-source, .analysis-params {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .data-source-status {
+            margin-left: auto;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: #3498db;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        input[type="datetime-local"], select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .collapsible-section {
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .section-header {
+            background-color: #3498db;
+            color: #fff;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-header:hover {
+            background-color: #2980b9;
+        }
+
+        .section-content {
+            padding: 15px;
+            background-color: #fff;
+            display: block;
+        }
+
+        .section-content.collapsed {
+            display: none;
+        }
+
+        .desktop-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .info-group {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .info-group h3 {
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .component-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-running {
+            background-color: #27ae60;
+        }
+
+        .status-stopped {
+            background-color: #e74c3c;
+        }
+
+        .status-error {
+            background-color: #f39c12;
+        }
+
+        .event-stats {
+            margin-bottom: 20px;
+        }
+
+        .stats-overview {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .stat-bar {
+            height: 10px;
+            background-color: #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .stat-bar-inner {
+            height: 100%;
+            border-radius: 5px;
+        }
+
+        .level-critical { color: #c0392b; background-color: #c0392b; }
+        .level-error { color: #e74c3c; background-color: #e74c3c; }
+        .level-warning { color: #f39c12; background-color: #f39c12; }
+        .level-info { color: #3498db; background-color: #3498db; }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .stats-table th, .stats-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .stats-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+
+        .event-details {
+            margin-top: 20px;
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .details-filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .event-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .event-list th, .event-list td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .event-list th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+            overflow-x: auto;
+        }
+
+        .timeline-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            min-width: 800px;
+            padding: 0 20px;
+        }
+
+        .timeline-line {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background-color: #ddd;
+            transform: translateY(-50%);
+        }
+
+        .timeline-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .node-marker {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #3498db;
+            border: 3px solid #fff;
+            box-shadow: 0 0 0 2px #3498db;
+            margin-bottom: 10px;
+        }
+
+        .node-marker.error {
+            background-color: #e74c3c;
+            box-shadow: 0 0 0 2px #e74c3c;
+        }
+
+        .node-marker.warning {
+            background-color: #f39c12;
+            box-shadow: 0 0 0 2px #f39c12;
+        }
+
+        .node-marker.critical {
+            background-color: #c0392b;
+            box-shadow: 0 0 0 2px #c0392b;
+        }
+
+        .node-time {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .node-label {
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .node-duration {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .timeline-actions {
+            text-align: right;
+            margin-top: 15px;
+        }
+
+        .business-analysis {
+            margin-top: 20px;
+        }
+
+        .business-tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 15px;
+        }
+
+        .tab-btn {
+            padding: 10px 15px;
+            background-color: #f8f9fa;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .tab-btn.active {
+            background-color: #fff;
+            border-bottom-color: #3498db;
+            color: #3498db;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .flow-step {
+            margin-bottom: 15px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .flow-step:before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #3498db;
+        }
+
+        .flow-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+
+        .flow-time {
+            color: #666;
+            font-weight: normal;
+        }
+
+        .flow-direction {
+            color: #999;
+        }
+
+        .flow-cmdid {
+            margin-left: 20px;
+            font-family: monospace;
+            color: #27ae60;
+        }
+
+        .flow-result {
+            margin-left: 20px;
+            font-weight: bold;
+        }
+
+        .flow-result.success {
+            color: #27ae60;
+        }
+
+        .flow-result.error {
+            color: #e74c3c;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .timeline-detail-section {
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .timeline-detail-header {
+            background-color: #3498db;
+            color: #fff;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timeline-detail-content {
+            padding: 15px;
+            background-color: #fff;
+            display: block;
+        }
+
+        .timeline-detail-content.collapsed {
+            display: none;
+        }
+
+        .event-entry {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border-left: 3px solid #3498db;
+        }
+
+        .event-entry.error {
+            border-left-color: #e74c3c;
+        }
+
+        .event-entry.warning {
+            border-left-color: #f39c12;
+        }
+
+        .event-entry.critical {
+            border-left-color: #c0392b;
+        }
+
+        .event-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .event-level {
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: #fff;
+        }
+
+        .event-id {
+            font-family: monospace;
+            color: #666;
+        }
+
+        .event-source {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .event-message {
+            margin-left: 10px;
+            color: #555;
+        }
+
+        footer {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 10px;
+            text-align: center;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .data-source, .analysis-params {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .data-source-status {
+                margin-left: 0;
+            }
+
+            .desktop-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BTool - 时间线诊断</h1>
+        </header>
+
+        <div class="control-panel">
+            <div class="data-source">
+                <label for="data-source-select">数据源:</label>
+                <select id="data-source-select">
+                    <option value="local">本地日志</option>
+                    <option value="offline">离线日志</option>
+                </select>
+                <div id="offline-options" style="display: none; margin-left: 10px;">
+                    <button id="import-btn">📂 导入日志</button>
+                    <span id="log-path" style="margin-left: 10px; color: #666;"></span>
+                </div>
+                <span class="data-source-status">● 本机系统日志</span>
+            </div>
+
+            <div class="analysis-params">
+                <label for="fault-time">故障时间:</label>
+                <input type="datetime-local" id="fault-time" value="2026-04-20T14:30:00">
+                <label for="problem-type">问题类型:</label>
+                <select id="problem-type">
+                    <option value="boot-black">开机黑屏</option>
+                    <option value="boot-slow">开机慢</option>
+                    <option value="boot-spin">开机转圈</option>
+                    <option value="connect-fail">连接失败</option>
+                    <option value="connect-timeout">连接超时</option>
+                    <option value="disconnect-reconnect">断连重连</option>
+                    <option value="login-fail">登录失败</option>
+                    <option value="auth-error">认证异常</option>
+                    <option value="desktop-load-fail">桌面加载失败</option>
+                    <!-- 云桌面业务相关问题类型 -->
+                    <option value="network-setting">网络设置异常</option>
+                    <option value="desktop-redirect">桌面重定向问题</option>
+                    <option value="computer-name">计算机名设置问题</option>
+                    <option value="resolution-setting">分辨率设置异常</option>
+                </select>
+                <button id="analyze-btn">🔍 分析</button>
+                <button id="export-btn">📥 导出</button>
+            </div>
+        </div>
+
+        <div class="collapsible-section">
+            <div class="section-header" onclick="toggleSection('desktop-info')">
+                <h2>桌面信息</h2>
+                <span>▼</span>
+            </div>
+            <div class="section-content" id="desktop-info">
+                <div class="desktop-info">
+                    <div class="info-group">
+                        <h3>云桌面信息</h3>
+                        <div class="info-item"><span class="info-label">产品</span><span>云办公(RCO)</span></div>
+                        <div class="info-item"><span class="info-label">平台</span><span>RCDC</span></div>
+                        <div class="info-item"><span class="info-label">架构</span><span>VDI</span></div>
+                        <div class="info-item"><span class="info-label">运行模式</span><span>USER</span></div>
+                        <div class="info-item"><span class="info-label">虚机类型</span><span>RESTORE</span></div>
+                        <div class="info-item"><span class="info-label">显卡模式</span><span>Passthrough</span></div>
+                        <div class="info-item"><span class="info-label">通信协议</span><span>COM</span></div>
+                        <div class="info-item"><span class="info-label">主机位置</span><span>TERM</span></div>
+                        <div class="info-item"><span class="info-label">云桌面模式</span><span>应用分层</span></div>
+                    </div>
+                    <div class="info-group">
+                        <h3>系统基本信息</h3>
+                        <div class="info-item"><span class="info-label">计算机名</span><span>DESKTOP-ABC</span></div>
+                        <div class="info-item"><span class="info-label">用户名</span><span>zhangsan</span></div>
+                        <div class="info-item"><span class="info-label">服务器IP</span><span>172.28.137.74</span></div>
+                        <div class="info-item"><span class="info-label">桌面UUID</span><span>1d19fb0f-...</span></div>
+                        <div class="info-item"><span class="info-label">桌面池类型</span><span>DYNAMIC</span></div>
+                        <div class="info-item"><span class="info-label">终端模式</span><span>PERSONAL</span></div>
+                        <div class="info-item"><span class="info-label">会话类型</span><span>SINGLE</span></div>
+                        <div class="info-item"><span class="info-label">双屏</span><span>N</span></div>
+                    </div>
+                    <div class="info-group">
+                        <h3>系统信息</h3>
+                        <div class="info-item"><span class="info-label">操作系统</span><span>Windows 10 21H2</span></div>
+                        <div class="info-item"><span class="info-label">主机名</span><span>DESKTOP-ABC</span></div>
+                        <div class="info-item"><span class="info-label">IP地址</span><span>192.168.1.100</span></div>
+                        <div class="info-item"><span class="info-label">CPU</span><span>Intel(R) Core(TM) i3-6100</span></div>
+                        <div class="info-item"><span class="info-label">系统启动时间</span><span>2026-04-20 08:30:15</span></div>
+                        <div class="info-item"><span class="info-label">系统关闭时间</span><span>— (运行中)</span></div>
+                    </div>
+                    <div class="info-group">
+                        <h3>组件版本信息</h3>
+                        <div class="info-item"><span class="info-label">GuestTool</span><span>3.2.1.1056</span><span class="component-status"><span class="status-indicator status-running"></span>运行中</span></div>
+                        <div class="info-item"><span class="info-label">OneAgent</span><span>3.2.1.1056</span><span class="component-status"><span class="status-indicator status-running"></span>运行中</span></div>
+                        <div class="info-item"><span class="info-label">OneClient</span><span>3.2.0.982</span><span class="component-status"><span class="status-indicator status-stopped"></span>已停止 ⚠</span></div>
+                    </div>
+                    <div class="info-group" style="background-color: #fff3cd; border: 1px solid #ffeeba; border-radius: 5px; padding: 15px; margin-top: 20px;">
+                        <h3 style="color: #856404; margin-bottom: 10px;">提示信息</h3>
+                        <p style="color: #856404; margin: 0;">检测到该桌面是应用分层桌面，若是桌面驱动相关异常或者发布桌面后出现的异常，建议屏蔽分层后，观察是否正常。屏蔽动作，可在"组件诊断"操作。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="collapsible-section">
+            <div class="section-header" onclick="toggleSection('event-stats')">
+                <h2>事件统计 + 事件详情</h2>
+                <span>▼</span>
+            </div>
+            <div class="section-content" id="event-stats">
+                <div class="event-stats">
+                    <div class="stats-overview">
+                        <div class="stat-item">
+                            <span class="stat-label">严重</span>
+                            <span class="stat-value level-critical">3</span>
+                            <div class="stat-bar"><div class="stat-bar-inner level-critical" style="width: 15%"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">错误</span>
+                            <span class="stat-value level-error">12</span>
+                            <div class="stat-bar"><div class="stat-bar-inner level-error" style="width: 40%"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">警告</span>
+                            <span class="stat-value level-warning">34</span>
+                            <div class="stat-bar"><div class="stat-bar-inner level-warning" style="width: 60%"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">信息</span>
+                            <span class="stat-value level-info">156</span>
+                            <div class="stat-bar"><div class="stat-bar-inner level-info" style="width: 100%"></div></div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">总计</span>
+                            <span class="stat-value">205</span>
+                        </div>
+                    </div>
+
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>事件源</th>
+                                <th>严重</th>
+                                <th>错误</th>
+                                <th>警告</th>
+                                <th>信息</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>System</td>
+                                <td>1</td>
+                                <td>5</td>
+                                <td>8</td>
+                                <td>40</td>
+                            </tr>
+                            <tr>
+                                <td>GuestTool</td>
+                                <td>0</td>
+                                <td>3</td>
+                                <td>12</td>
+                                <td>60</td>
+                            </tr>
+                            <tr>
+                                <td>OneAgent</td>
+                                <td>1</td>
+                                <td>2</td>
+                                <td>6</td>
+                                <td>30</td>
+                            </tr>
+                            <tr>
+                                <td>Network</td>
+                                <td>1</td>
+                                <td>2</td>
+                                <td>8</td>
+                                <td>26</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button onclick="window.location.href='event-details.html'">📋 详细</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="collapsible-section">
+            <div class="section-header" onclick="toggleSection('timeline')">
+                <h2>时间轴</h2>
+                <span>▼</span>
+            </div>
+            <div class="section-content" id="timeline">
+                <div class="timeline">
+                    <div class="timeline-line"></div>
+                    <div class="timeline-container">
+                        <div class="timeline-node">
+                            <div class="node-time">08:30</div>
+                            <div class="node-marker"></div>
+                            <div class="node-label">系统启动</div>
+                            <div class="node-duration">(30s)</div>
+                        </div>
+                        <div class="timeline-node">
+                            <div class="node-time">08:30:45</div>
+                            <div class="node-marker"></div>
+                            <div class="node-label">WinLogon</div>
+                            <div class="node-duration">启动(17s)</div>
+                        </div>
+                        <div class="timeline-node">
+                            <div class="node-time">08:31:02</div>
+                            <div class="node-marker error"></div>
+                            <div class="node-label">RJService</div>
+                            <div class="node-duration">启动(28s)</div>
+                        </div>
+                        <div class="timeline-node">
+                            <div class="node-time">08:31:30</div>
+                            <div class="node-marker warning"></div>
+                            <div class="node-label">Explorer</div>
+                            <div class="node-duration">启动</div>
+                        </div>
+                        <div class="timeline-node">
+                            <div class="node-time">18:45</div>
+                            <div class="node-marker"></div>
+                            <div class="node-label">关机/重启</div>
+                        </div>
+                    </div>
+                    <div class="timeline-actions">
+                        <button onclick="openTimelineDetail()">📋 详细</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="collapsible-section" id="business-analysis-section">
+            <div class="section-header" onclick="toggleSection('business-analysis')">
+                <h2>云桌面业务分析</h2>
+                <span>▼</span>
+            </div>
+            <div class="section-content" id="business-analysis">
+                <div class="business-tabs">
+                    <button class="tab-btn active" onclick="switchTab('network')">网络设置</button>
+                    <button class="tab-btn" onclick="switchTab('desktop')">桌面分配</button>
+                    <button class="tab-btn" onclick="switchTab('auth')">认证登录</button>
+                    <button class="tab-btn" onclick="switchTab('resolution')">分辨率调整</button>
+                </div>
+
+                <div class="tab-content" id="network-tab">
+                    <h3>流程详情: 网络设置</h3>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:20.100</span>
+                            <span>CDC</span>
+                            <span class="flow-direction">──→</span>
+                            <span>VMSG(GT)</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0101 设置网络</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:20.156</span>
+                            <span>VMSG(GT)</span>
+                            <span class="flow-direction">──→</span>
+                            <span>NetworkTool(GT)</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0201 网络设置</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:20.234</span>
+                            <span>NetworkTool</span>
+                            <span class="flow-direction">──→</span>
+                            <span>VMSG(GT)</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0202 结果:成功</div>
+                        <div class="flow-result success">✓</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:20.300</span>
+                            <span>VMSG(GT)</span>
+                            <span class="flow-direction">──→</span>
+                            <span>CDC</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0102 结果:完成</div>
+                        <div class="flow-result success">✓</div>
+                    </div>
+
+                </div>
+
+                <div class="tab-content" id="desktop-tab" style="display: none;">
+                    <h3>流程详情: 桌面分配</h3>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:15.000</span>
+                            <span>Client</span>
+                            <span class="flow-direction">──→</span>
+                            <span>Broker</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0301 请求桌面</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:15.050</span>
+                            <span>Broker</span>
+                            <span class="flow-direction">──→</span>
+                            <span>Client</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0302 桌面分配成功</div>
+                        <div class="flow-result success">✓</div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="auth-tab" style="display: none;">
+                    <h3>流程详情: 认证登录</h3>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:25.000</span>
+                            <span>Client</span>
+                            <span class="flow-direction">──→</span>
+                            <span>AuthService</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0401 认证请求</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:25.100</span>
+                            <span>AuthService</span>
+                            <span class="flow-direction">──→</span>
+                            <span>Client</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0402 认证成功</div>
+                        <div class="flow-result success">✓</div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="resolution-tab" style="display: none;">
+                    <h3>流程详情: 分辨率调整</h3>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:30.000</span>
+                            <span>Client</span>
+                            <span class="flow-direction">──→</span>
+                            <span>DisplayService</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0501 设置分辨率 1920x1080</div>
+                    </div>
+                    <div class="flow-step">
+                        <div class="flow-header">
+                            <span class="flow-time">14:30:30.050</span>
+                            <span>DisplayService</span>
+                            <span class="flow-direction">──→</span>
+                            <span>Client</span>
+                        </div>
+                        <div class="flow-cmdid">cmdid:0x0502 分辨率设置失败</div>
+                        <div class="flow-result error">✗</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            BTool 时间线诊断工具 © 2026
+        </footer>
+    </div>
+
+    <div id="timeline-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>时间轴详细 - 启动流程分析</h2>
+                <button class="modal-close" onclick="closeTimelineDetail()">×</button>
+            </div>
+            
+            <div class="timeline-detail-section">
+                <div class="timeline-detail-header" onclick="toggleTimelineDetail('section1')">
+                    <h3>1. 系统启动 → WinLogon (耗时: 30s)</h3>
+                    <span>▼</span>
+                </div>
+                <div class="timeline-detail-content" id="section1">
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:30:15.234</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">6005</span>
+                            <span class="event-source">EventLog</span>
+                        </div>
+                        <div class="event-message">事件日志服务已启动</div>
+                    </div>
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:30:15.567</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">6009</span>
+                            <span class="event-source">EventLog</span>
+                        </div>
+                        <div class="event-message">系统启动检测</div>
+                    </div>
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:30:45.000</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">7001</span>
+                            <span class="event-source">WinLogon</span>
+                        </div>
+                        <div class="event-message">WinLogon 进程启动</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-detail-section">
+                <div class="timeline-detail-header" onclick="toggleTimelineDetail('section2')">
+                    <h3>2. WinLogon → RJService (耗时: 17s)</h3>
+                    <span>▼</span>
+                </div>
+                <div class="timeline-detail-content" id="section2">
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:30:45.100</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">7001</span>
+                            <span class="event-source">WinLogon</span>
+                        </div>
+                        <div class="event-message">用户登录开始</div>
+                    </div>
+                    <div class="event-entry warning">
+                        <div class="event-header">
+                            <span class="flow-time">08:30:50.567</span>
+                            <span class="event-level level-warning">警告</span>
+                            <span class="event-id">1001</span>
+                            <span class="event-source">Dnscache</span>
+                        </div>
+                        <div class="event-message">DNS解析超时</div>
+                    </div>
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:31:02.000</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">7036</span>
+                            <span class="event-source">ServiceMgr</span>
+                        </div>
+                        <div class="event-message">RJService 已启动</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-detail-section">
+                <div class="timeline-detail-header" onclick="toggleTimelineDetail('section3')">
+                    <h3>3. RJService → Explorer (耗时: 28s)</h3>
+                    <span>▼</span>
+                </div>
+                <div class="timeline-detail-content" id="section3">
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:31:02.100</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">100</span>
+                            <span class="event-source">RJService</span>
+                        </div>
+                        <div class="event-message">RJService 初始化</div>
+                    </div>
+                    <div class="event-entry error">
+                        <div class="event-header">
+                            <span class="flow-time">08:31:10.456</span>
+                            <span class="event-level level-error">错误</span>
+                            <span class="event-id">200</span>
+                            <span class="event-source">RJService</span>
+                        </div>
+                        <div class="event-message">组件连接失败</div>
+                    </div>
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:31:15.100</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">104</span>
+                            <span class="event-source">RJService</span>
+                        </div>
+                        <div class="event-message">组件连接成功</div>
+                    </div>
+                    <div class="event-entry">
+                        <div class="event-header">
+                            <span class="flow-time">08:31:30.000</span>
+                            <span class="event-level level-info">信息</span>
+                            <span class="event-id">7001</span>
+                            <span class="event-source">Explorer</span>
+                        </div>
+                        <div class="event-message">Explorer 启动</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-detail-section">
+                <div class="timeline-detail-header" onclick="toggleTimelineDetail('section4')">
+                    <h3>4. Explorer → 关机/重启 (运行中)</h3>
+                    <span>▶</span>
+                </div>
+                <div class="timeline-detail-content collapsed" id="section4">
+                    <div class="event-entry">
+                        <div class="event-message">系统当前运行中，暂无关机/重启事件</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-detail-section">
+                <div class="timeline-detail-header" onclick="toggleTimelineDetail('section5')">
+                    <h3>5. 关机/重启 → 完成关机/重启 (未触发)</h3>
+                    <span>▶</span>
+                </div>
+                <div class="timeline-detail-content collapsed" id="section5">
+                    <div class="event-entry">
+                        <div class="event-message">关机/重启操作未触发</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="text-align: right; margin-top: 20px;">
+                <button onclick="closeTimelineDetail()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 切换可折叠区域
+        function toggleSection(sectionId) {
+            const content = document.getElementById(sectionId);
+            const header = content.parentElement.querySelector('.section-header');
+            const arrow = header.querySelector('span:last-child');
+            
+            if (content.classList.contains('collapsed')) {
+                content.classList.remove('collapsed');
+                arrow.textContent = '▼';
+            } else {
+                content.classList.add('collapsed');
+                arrow.textContent = '▶';
+            }
+        }
+
+        // 切换时间轴详情区域
+        function toggleTimelineDetail(sectionId) {
+            const content = document.getElementById(sectionId);
+            const header = content.parentElement.querySelector('.timeline-detail-header');
+            const arrow = header.querySelector('span:last-child');
+            
+            if (content.classList.contains('collapsed')) {
+                content.classList.remove('collapsed');
+                arrow.textContent = '▼';
+            } else {
+                content.classList.add('collapsed');
+                arrow.textContent = '▶';
+            }
+        }
+
+        // 打开时间轴详细弹窗
+        function openTimelineDetail() {
+            document.getElementById('timeline-modal').style.display = 'block';
+        }
+
+        // 关闭时间轴详细弹窗
+        function closeTimelineDetail() {
+            document.getElementById('timeline-modal').style.display = 'none';
+        }
+
+        // 切换业务流程标签页
+        function switchTab(tabName) {
+            // 移除所有标签页的active类
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // 隐藏所有标签内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            
+            // 激活当前标签页
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => {
+                if (btn.textContent.includes(getTabDisplayName(tabName))) {
+                    btn.classList.add('active');
+                }
+            });
+            document.getElementById(`${tabName}-tab`).style.display = 'block';
+            
+            // 重新绑定标签页点击事件
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const btnText = this.textContent;
+                    if (btnText.includes('网络设置')) {
+                        switchTab('network');
+                    } else if (btnText.includes('桌面分配')) {
+                        switchTab('desktop');
+                    } else if (btnText.includes('认证登录')) {
+                        switchTab('auth');
+                    } else if (btnText.includes('分辨率调整')) {
+                        switchTab('resolution');
+                    }
+                });
+            });
+        }
+        
+        // 获取标签页显示名称
+        function getTabDisplayName(tabName) {
+            const tabNames = {
+                'network': '网络设置',
+                'desktop': '桌面分配',
+                'auth': '认证登录',
+                'resolution': '分辨率调整'
+            };
+            return tabNames[tabName] || '';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('timeline-modal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // 处理数据源选择变化
+        document.getElementById('data-source-select').addEventListener('change', function() {
+            const selectedValue = this.value;
+            const offlineOptions = document.getElementById('offline-options');
+            const status = document.querySelector('.data-source-status');
+            
+            if (selectedValue === 'offline') {
+                offlineOptions.style.display = 'inline-block';
+                status.textContent = '● 未导入离线日志';
+            } else if (selectedValue === 'local') {
+                offlineOptions.style.display = 'none';
+                status.textContent = '● 本机系统日志';
+            }
+        });
+
+        // 模拟分析按钮点击
+        document.getElementById('analyze-btn').addEventListener('click', function() {
+            alert('分析功能已触发！在实际应用中，这里会执行日志解析和分析逻辑。');
+        });
+
+        // 模拟导入日志按钮点击
+        document.getElementById('import-btn').addEventListener('click', function() {
+            // 模拟选择日志文件
+            const logPath = 'D:/logs/2026-04-20_cloud_desktop_logs.zip';
+            document.getElementById('log-path').textContent = logPath;
+            document.querySelector('.data-source-status').textContent = '● 已导入: ' + logPath;
+        });
+
+        // 模拟导出按钮点击
+        document.getElementById('export-btn').addEventListener('click', function() {
+            alert('导出功能已触发！在实际应用中，这里会导出分析报告。');
+        });
+
+        // 保存原始云桌面业务分析内容
+        let originalBusinessContent = '';
+        document.addEventListener('DOMContentLoaded', function() {
+            originalBusinessContent = document.getElementById('business-analysis').innerHTML;
+        });
+
+        // 根据问题类型显示/隐藏云桌面业务分析区域
+        document.getElementById('problem-type').addEventListener('change', function() {
+            const section = document.getElementById('business-analysis-section');
+            const content = document.getElementById('business-analysis');
+            const value = this.value;
+            
+            // 检查是否为云桌面相关问题类型
+            const isCloudDesktopIssue = ['boot-black', 'boot-slow', 'boot-spin', 
+                                        'connect-fail', 'connect-timeout', 'disconnect-reconnect',
+                                        'login-fail', 'auth-error', 'desktop-load-fail',
+                                        'network-setting', 'desktop-redirect', 'computer-name', 'resolution-setting'].includes(value);
+            
+            if (isCloudDesktopIssue) {
+                section.style.display = 'block';
+                
+                // 恢复原始内容
+                content.innerHTML = originalBusinessContent;
+                
+                // 根据问题类型显示相应的业务流程标签页
+                if (value === 'network-setting') {
+                    switchTab('network');
+                } else if (value === 'desktop-redirect' || value === 'computer-name') {
+                    switchTab('desktop');
+                } else if (value === 'resolution-setting') {
+                    switchTab('resolution');
+                } else {
+                    // 默认显示网络设置
+                    switchTab('network');
+                }
+            } else {
+                // 显示"无相关业务"信息
+                section.style.display = 'block';
+                content.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #999;">
+                        <h3>无相关业务</h3>
+                        <p>当前选择的问题类型没有相关的云桌面业务流程分析</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
